@@ -3,6 +3,7 @@
  if(document.getElementById('orbit-phone'))return;
  const host=document.createElement('div');
  host.id='orbit-phone';
+ host.style.cssText='display:block!important;position:fixed!important;right:10px!important;bottom:18%!important;z-index:2147483000!important;pointer-events:auto!important';
  document.body.append(host);
  const root=host.attachShadow({mode:'open'});
  root.innerHTML=`<style>
@@ -47,7 +48,7 @@
  let page='',pending=false,error='',epoch=0;
  const drafts={};
  const settings=()=>ctx().extensionSettings[key]??={profile:'',depth:4};
- let service=ctx().ConnectionManagerRequestService;
+ let service;
  function profiles(){
   try{return service?.getSupportedProfiles?.()??ctx().extensionSettings.connectionManager?.profiles??[]}
   catch{return []}
@@ -148,9 +149,43 @@
    if(valid())error=saved?'Could not save phone history to the server.':'No reply. Check the phone connection and model, then retry.';
   }finally{pending=false;if(d.open)render()}
  }
- $('#open').onclick=()=>{d.showModal();render()};
+ function launch(){
+  try{
+   if(!d.open)d.showModal();
+   render();
+  }catch(e){
+   console.error('Orbit Phone',e);
+   if(d.open)d.close();
+   alert('Orbit Phone could not open. '+e.message);
+  }
+ }
+ $('#open').onclick=launch;
+ function mount(){
+  const panel=document.getElementById('extensions_settings2')||document.getElementById('extensions_settings');
+  if(!panel||document.getElementById('orbit-launch'))return;
+  const row=add(panel,'div','','orbit-settings');
+  row.id='orbit-launch';
+  const open=button(row,'📱 Open Orbit Phone',launch,'menu_button');
+  open.type='button';
+  open.style.cssText='width:100%;min-height:44px;display:block';
+  const label=add(row,'label');
+  const toggle=add(label,'input');
+  toggle.type='checkbox';
+  toggle.checked=settings().floating!==false;
+  label.append(' Show floating phone button');
+  toggle.onchange=()=>{
+   settings().floating=toggle.checked;
+   $('#open').hidden=!toggle.checked;
+   ctx().saveSettingsDebounced();
+  };
+  $('#open').hidden=!toggle.checked;
+ }
+ mount();
+ if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('load',mount,{once:true});
  $('header button').onclick=()=>d.close();
  const c=ctx();
+ service=c.ConnectionManagerRequestService;
+ if(c.eventTypes?.APP_READY)c.eventSource.on(c.eventTypes.APP_READY,mount);
  c.eventSource.on(c.eventTypes.CHAT_CHANGED,()=>{epoch++;for(const k in drafts)delete drafts[k];go('')});
  if(!service)try{service=(await import('/scripts/extensions/shared.js')).ConnectionManagerRequestService}catch{}
 })();
