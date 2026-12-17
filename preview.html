@@ -1,8 +1,11 @@
 <!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Orbit · Offline demo</title>
-<body style="background:#292640;color:white;text-align:center;font:16px system-ui"><p>Orbit Phone · Offline demo with sample replies. Tap the green phone to reopen.</p>
+<body style="background:#292640;color:white;text-align:center;font:16px system-ui"><p>Orbit Phone · Sample replies in active model mode. Custom API mode makes real requests. Tap the green phone to reopen.</p>
 <script>
 const mock={extensionSettings:{},characterId:0,characters:[{description:'Radio host'}],chatId:'demo',chat:[],chatMetadata:{},name1:'You',name2:'Kai',eventSource:{on(t,f){window.switchChat=f}},eventTypes:{CHAT_CHANGED:1},saveMetadata(){},saveSettingsDebounced(){},
-async generateRaw({systemPrompt,prompt}){await new Promise(r=>setTimeout(r,450));return systemPrompt.includes('SMS')?'you still up? meet me at the station in ten. bring headphones 🎧':systemPrompt.includes('public social')?'@nightbus  Last train just left with all its lights off. Anyone else see that?\n\n@radio98  Live from the rooftop in ten!\n\n@lyra  Midnight market is back on 5th.':'Sample results for '+JSON.parse(prompt).input+'\n\nCity Radio — Live rooftop sessions every Friday.\n\nNight Transit — Extra trains after midnight.'},
+async generateRaw({systemPrompt,prompt}){await new Promise(r=>setTimeout(r,450));const room={name:'Midnight FM',channels:['general','on-air','after-hours'],members:['Kai','Luna','Ren'],messages:[{name:'Luna',text:'Anyone else hear a fourth voice on the broadcast?'},{name:'Ren',text:'wait I thought that was you'},{name:'Kai',text:'Somebody check studio B.'}]};
+if(systemPrompt.includes('Create a fictional'))return JSON.stringify(room);
+if(systemPrompt.includes('Continue this'))return JSON.stringify({messages:[{name:'Luna',text:'Just checked. Door is locked.'},{name:'Ren',text:'Then who’s playing the piano??'}]});
+return /private Discord|natural text/.test(systemPrompt)?'you still up? meet me at the station in ten. bring headphones 🎧':systemPrompt.includes('public social')?'@nightbus  Last train just left with all its lights off. Anyone else see that?\n\n@radio98  Live from the rooftop in ten!\n\n@lyra  Midnight market is back on 5th.':'Sample results for '+JSON.parse(prompt).input+'\n\nCity Radio — Live rooftop sessions every Friday.\n\nNight Transit — Extra trains after midnight.'},
 ConnectionManagerRequestService:{getSupportedProfiles:()=>[{id:'demo',name:'Offline demo'}],sendRequest:async()=>({content:'Demo profile reply'})}};
 window.SillyTavern={getContext:()=>({...mock})};
 </script><script src="index.js"></script><script>document.querySelector('#orbit-phone').shadowRoot.querySelector('#open').click()</script>
