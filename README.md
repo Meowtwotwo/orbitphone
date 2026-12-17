@@ -1,4 +1,4 @@
-# Orbit Phone 0.8.0
+# Orbit Phone 0.9.0
 
 A phone for one-on-one SillyTavern roleplay. Discord is a fictional simulation. No Discord account, bot, or real server is involved.
 
@@ -7,7 +7,7 @@ Messages is back with separate texting threads. Old Messages history is copied t
 ## Update on Android
 
 1. Extract the archive in Files. In your existing GitHub repository, choose Add file → Upload files. Select index.js, manifest.json, README.md and preview.html together. Keep those exact names at the top level. Commit to the branch you installed from.
-2. In SillyTavern, open Extensions → Manage extensions. Update Orbit Phone, then refresh. If no update appears, check that GitHub shows version 0.8.0 in manifest.json and the new index.js.
+2. In SillyTavern, open Extensions → Manage extensions. Update Orbit Phone, then refresh. If no update appears, check that GitHub shows version 0.9.0 in manifest.json and the new index.js.
 3. Open Extensions → Open Orbit Phone, or tap the floating phone. The new home screen includes Discord and Music. Existing Orbit Phone V1 settings and app histories use the same storage keys.
 4. For YouTube, use the installed extension or serve the preview over HTTP on localhost. Opening preview.html as a local file is suitable only for testing the other features. Active model mode uses sample replies in the preview. Custom mode makes real requests. The preview uses temporary chat data. Custom photos persist in browser storage where available. Online music uses real network requests.
 
@@ -37,17 +37,15 @@ Tap the character's name for DMs. Add friend creates another fictional contact b
 
 Generate creates a batch without a message from you. Auto ×5 starts immediately and waits 30 seconds after each batch before the next one. It stops after five batches, on exit, on a hidden tab, on error, or when you tap Stop. A request already sent may still be billed. Stop Auto before typing. Use a model that follows JSON instructions for servers. If a response is malformed, try again or switch models. Orbit processes one generation at a time.
 
-## Full-length music sources
+## Music
 
-Start in Music → Artist picks → Favor by Gigi Perez. Press play inside the official YouTube player. Try the second official upload if the first is unavailable. Keep Music open to play videos. Playback depends on the uploader, browser, location and YouTube. No YouTube key is required for Artist picks or pasted links. An ad blocker or missing HTTP Referer can prevent embedding.
+Open Music → Search. Type a song or artist and submit with the green search button. As you type, Orbit searches your queue, saved items and built-in picks. Discover also asks Audius and Wikidata online after submission. Provider tabs change the online sources. Built-in and library matches stay visible. The labels identify the source of each result. The two built-in versions of My Moon My Man are by Feist and FINNEAS. Favour also matches Favor.
 
-The Android content:// viewer and file:// pages do not provide a normal website origin. Use SillyTavern in your browser instead. An optional separate Orbit-Local.cjs file can serve a standalone test on 127.0.0.1 only, with no GitHub update. Run node ~/storage/downloads/Orbit-Local.cjs in Termux with Node and Downloads access, open http://127.0.0.1:8765/ in the same device's browser, then press Ctrl+C in Termux when finished. Do not upload the test launcher to your extension repo.
-
-Search checks your queue, saved YouTube links and a small set of official recordings. Both Favour and Favor match. All also searches Audius and, if configured, YouTube. Local matches remain visible even if a provider fails. For broader video search, enter a separate restricted YouTube Data API v3 key under YouTube and submit a search. Never use your chat key here. It stays in page memory until reload and consumes Google API quota. Searches send only the query to the selected music services. Covers and video thumbnails load from their providers.
-
-Paste a YouTube video URL to use the in-tab player. Save stores that video in this browser. A saved video can become unavailable. Spotify and Apple embeds have been removed to avoid preview-only results. Older saved records remain in browser storage. Audius filters out tracks flagged as gated or preview-only, but cannot independently verify the length or identity of every upload.
-
-Add music imports files. Direct HTTPS audio links also work. Local files and streams use the native audio queue, including while switching Orbit apps. Re-add local files after a reload. Seek, shuffle, repeat and local queue hearts apply to native playback. Embedded videos use their own controls.
+- Audius results require public streaming permission and exclude tracks marked as previews or gated. Tap to play in Orbit. For local music, choose Add music. The search bar also accepts public HTTPS audio URLs. Browser format support and server availability vary. Hearted Audius links, six recent searches and saved video links are stored in this browser when possible. Clear recent searches by emptying the search box and tapping Clear. Imported audio files and the queue last for this page session.
+- YouTube opens in a visible embedded player. Tap play and keep that page open. To change versions, use Switch upload where available. Orbit can try the next known version if the embed reports an eligible error. Some embeds do not report errors to Orbit. A blocked, removed or region-limited upload may have no alternative. The player uses standard YouTube controls and may include YouTube links. Orbit does not redirect you. No extraction, hidden video playback or preview substitution.
+- Without a key, video results come from picks, saved videos and Wikidata music entries with video IDs. This is limited coverage. Paste an individual YouTube link to open another video. For broader search, use Music → Search → YouTube and enter a restricted YouTube Data API v3 key before searching. This optional key stays in memory until removed or the page reloads. Never use a chat key here. Google quota limits apply.
+- Search terms go to the selected services. Artwork, thumbnails, media and embeds contact their respective hosts. Orbit uses available cover images, embedded local artwork and video thumbnails. A music icon indicates missing art. The phone does not include a Spotify subscription or guarantee any specific recording.
+- Standalone HTML works for layout and local audio. For YouTube, install Orbit or run the separate Orbit-Local-0.9.cjs demo with Node.js and open http://127.0.0.1:8765/ in a browser on that device. This local server only serves the demo. It does not proxy music or bypass playback restrictions.
 
 ## Phone features
 

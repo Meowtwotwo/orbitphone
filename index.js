@@ -376,6 +376,24 @@
  .music .fileHint{border-radius:14px;padding:14px;font-size:13px;line-height:1.55;color:#ffe3b4;background:#3a291b;margin:10px 0}
  .music .external iframe{height:clamp(202px,32dvh,280px)}
  .music .external button.webgo{background:#1ed760;color:#0a1910}
+ .music nav{padding-bottom:10px}
+ .music .res,.music .credit{display:flex;align-items:center;gap:12px;width:100%;padding:9px 0;text-align:left;color:white;background:transparent}
+ .music .credit{margin-top:18px}
+ .music .res .album.real,.music .credit .album.real{margin:0;width:54px;height:54px;flex:none;border-radius:6px}
+ .music .res span,.music .credit span{flex:1;min-width:0;overflow-wrap:anywhere}
+ .music .res b,.music .credit b{font-size:16px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .music .res small,.music .credit small,.music .res em{display:block;font-size:13px;font-style:normal;color:#c8c8ca;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ .music .res em{font-size:11px;color:#9adbb8}
+ .music .res>svg{width:21px;flex:none}
+ .music .topresult{background:linear-gradient(120deg,#274939,#1c2424);padding:6px 12px;border-radius:14px}
+ .music .topresult .album.real{width:68px;height:68px}
+ .music .recent,.music #hits .between button{background:#ffffff16;padding:9px 13px;border-radius:24px;margin:3px;font-size:13px}
+ .music #hits .msg,.music #videoNote,.music details{color:#cbced1;margin:12px 0;font-size:13px;line-height:1.45}
+ .music #hits .msg:empty{display:none}
+ .music #hits h3{margin:18px 0 8px}
+ .music #online button{display:grid;place-items:center;width:46px;height:46px;padding:0}
+ .music #online svg{width:21px;height:21px}
+ .music .shelf small{display:block;font-size:12px;color:#bdbdbd}
  </style><button id="open" aria-label="Open Orbit Phone">${icon('orbit')}</button><dialog aria-label="Orbit Phone"><header><span></span><button data-a="center" aria-label="Activity and music" class="island"></button><svg aria-hidden="true" class="signal" viewBox="0 0 56 15" fill="currentColor"><path d="M1 13V10H4V13ZM5 13V8H8V13ZM9 13V5H12V13ZM13 13V2H16V13ZM19 5Q26-1 33 5L31 7Q26 3 21 7ZM22 8Q26 5 30 8L28 10Q26 9 24 10ZM24 11H28L26 14Z"/><rect x="36" y="3" width="17" height="10" rx="3" stroke="currentColor" fill="none"/><rect x="38" y="5" width="12" height="6" rx="1"/><rect x="54" y="6" width="2" height="4" rx="1"/></svg>${control('close','close','Close')}</header><main></main><div id="player" hidden></div><footer><div id="status" role="status"></div><button aria-label="Home" data-a="home"></button></footer></dialog>`;
  const d=$('dialog'),main=$('main');
  let swipeStart=null;
@@ -620,9 +638,11 @@
   ['luther','Kendrick Lamar & SZA','sNY_2TEmzho'],
   ['3 Nights','Dominic Fike','OWKzRngush4'],
   ['Favourite','Fontaines D.C.','0a_vpigwDb4'],
-  ['Favorite','Isabel LaRosa','wxTRruWVcpI']
+  ['Favorite','Isabel LaRosa','wxTRruWVcpI'],
+  ['My Moon My Man','Feist','rYWw585cnGY'],
+  ['My Moon My Man','FINNEAS','pQ_3P-0WwvU']
  ].map(([name,artist,id])=>({name,artist,id,type:'youtube'}));
- let modeMusic='catalog',remote=null,remoteBack='listen',ytKey='',lastCatalog=0,records=[],saved=[],musicError='',lookup;
+ let modeMusic='catalog',remote=null,remoteBack='listen',ytKey='',saved=[],musicError='',lookup;
  const canEmbed=()=>/^https?:$/.test(location.protocol);
  const safeId=t=>t?.type==='youtube'&&typeof t.id==='string'&&/^[\w-]{11}$/.test(t.id);
  const savedKey='OrbitMusicLinks08';
@@ -649,64 +669,190 @@
   return /^https:\/\/[\w.-]+\/(?!\/)/i.test(u)?u:'';
  };
  function cover(t,large=false){
-  const url=t?.localArt||thumb(t);
+  const url=t?.id==='rYWw585cnGY'?'https://coverartarchive.org/release-group/4ead9018-fbb8-3e24-9094-bff7adce5f33/front-250':t?.localArt||thumb(t);
   return `<i class="album real">${icon('Music')}${url?`<img alt="" referrerpolicy="no-referrer" loading="${large?'eager':'lazy'}" src="${esc(url)}">`:''}</i>`;
  }
- root.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.hidden=true},true);
- function remoteRow(t,i,action){
-  const label={youtube:'YouTube',audius:'Audius · Stream'}[t.type];
-  return `<div class="songrow"><button data-a="${action}:${i}">${cover(t)}<span class="truncate">${esc(t.name)}<small>${esc(t.artist)} · ${label}</small></span>${icon('play')}</button></div>`;
+ root.addEventListener('error',e=>{if(e.target.tagName==='IMG'){if(e.target.src?.startsWith('https://coverartarchive.org/'))e.target.src='https://i.ytimg.com/vi/rYWw585cnGY/hqdefault.jpg';else e.target.hidden=true}},true);
+ const normalize=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/favour/g,'favor').replace(/[’']/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+ const words=s=>normalize(s).split(' ').filter(Boolean);
+ function nearWord(a,b){
+  if(Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1)return false;
+  let i=0;while(i<a.length&&a[i]===b[i])i++;
+  if(a.length!==b.length)return a.length>b.length?a.slice(i+1)===b.slice(i):a.slice(i)===b.slice(i+1);
+  return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&b[i]===a[i+1]&&a.slice(i+2)===b.slice(i+2));
  }
- function loadRemote(t){
-  if(!safeId(t))return;
-  audio.pause();musicError='';status();remoteBack=tab;remote=t;expanded=false;render();
- }
- function embedded(){
-  const backup=remote.id==='8B1erEQ8MXE'?'fFGD9fCakuU':remote.id==='fFGD9fCakuU'?'8B1erEQ8MXE':'';
-  const src='https://www.youtube-nocookie.com/embed/'+remote.id+'?playsinline=1&rel=0';
-  return `<div class="scroll external"><div class="between">${btn('returnmusic','‹ Back')}${btn('saveSong',saved.some(t=>t.id===remote.id)?'✓ Saved':'＋ Save')}</div>
-  <h2>${esc(remote.name)}</h2><p>${esc(remote.artist)}</p>
-  ${canEmbed()?`<iframe title="YouTube player" src="${esc(src)}" width="100%" height="222" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-  <small>Tap play in the video. Keep this screen open. Error 153 means the player did not receive site identification. Errors 101 and 150 mean the uploader disabled embedding.</small>
-  ${backup?btn('otherUpload','Try the other official upload','webgo'):''}`:`<div class="fileHint">This is a downloaded HTML file. Open Orbit from SillyTavern over HTTP or HTTPS to use the YouTube player. You can still play a local file here.</div>${btn('returnmusic','Back to Music','webgo')}`}
-  </div>`;
- }
- const normalize=s=>s.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/favour/g,'favor').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
  function fit(t,q){
-  const n=normalize(t.name),a=normalize(t.artist||''),v=n+' '+a,words=normalize(q).split(' ').filter(Boolean);
-  if(!words.length||!words.every(w=>v.includes(w)))return 0;
-  return (([v,a+' '+n,n].includes(normalize(q)))?100:0)+words.reduce((sum,w)=>sum+(v.split(' ').includes(w)?10:5),0);
+  const title=normalize(t.name),artist=normalize(t.artist),text=normalize(q);
+  if(!text||!title)return 0;
+  if(text===title)return 1500;
+  if(text===artist+' '+title||text===title+' '+artist)return 1600;
+  if(text===artist)return 1250;
+  const query=words(text),tokens=words(title+' '+artist),missing=[];
+  let points=200;
+  for(const w of query){
+   const i=tokens.indexOf(w);
+   if(i<0)missing.push(w);
+   else{points+=i<words(title).length?32:21;tokens.splice(i,1)}
+  }
+  if(missing.length>1)return 0;
+  if(missing.length&&!tokens.some(t=>nearWord(t,missing[0])))return 0;
+  if(missing.length)points-=90;
+  if((' '+title+' ').includes(' '+text+' '))points+=400;
+  if(text.includes(title)&&title.length>=4)points+=200;
+  if(/\b(remix|cover|karaoke|sped up|slowed|instrumental|reaction|tutorial|live)\b/.test(title)&&!RegExp.$1.split(' ').every(x=>query.includes(x)))points-=70;
+  return Math.max(1,points-Math.min(60,tokens.length*3));
  }
- function matches(q){
+ const sources={
+  '8B1erEQ8MXE':['fFGD9fCakuU'],
+  'rYWw585cnGY':['0cEPWrXHgYM'],
+  'm0NZ-aH0G1g':['1lrFsXkT_rM']
+ };
+ const catalogName={audius:'Audius',wiki:'Wikidata',youtube:'YouTube'};
+ let recents=[],favorites=[];
+ try{recents=JSON.parse(localStorage.getItem('orbitQueries9')||'[]').filter(x=>typeof x==='string').slice(0,6)}catch{}
+ try{favorites=JSON.parse(localStorage.getItem('orbitAudio9')||'[]').filter(x=>/^https:\/\/api\.audius\.co\/v1\/tracks\/[\w-]+\/stream\?app_name=OrbitPhone$/.test(x.url)&&x.type==='audius').slice(0,100)}catch{}
+ function writeLocal(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catch{status('Storage unavailable. Changes will last until refresh.')}}
+ function simple(t){return t?.type==='youtube'?'yt:'+t.id:t?.url||''}
+ function identity(t){return normalize(t.artist)+'|'+normalize(t.name)}
+ function likeAudio(i){
+  const f=queue[i];if(!f)return;
+  if(liked.has(i))liked.delete(i);else liked.add(i);
+  if(f.type==='audius'){
+   favorites=favorites.filter(t=>t.url!==f.url);
+   if(liked.has(i))favorites.unshift(f);
+   favorites=favorites.slice(0,100);writeLocal('orbitAudio9',favorites);
+  }
+ }
+ function durationText(n){return Number.isFinite(n)&&n>0?Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0'):''}
+ function entry(t,action,label){
+  return `<button class="res" data-a="${action}">${cover(t)}<span><b>${esc(t.name)}</b><small>${esc(t.artist||'Local file')}</small><em>${esc(label)} ${durationText(t.duration)}</em></span>${icon('play')}</button>`;
+ }
+ function remoteRow(t,i,action){
+  return entry(t,action+':'+i,t.type==='audius'?'Audius':t.wiki?'YouTube · Wikidata':'YouTube');
+ }
+ function ranked(q){
+  if(!q)return [];
+  const all=[];
+  function add(list,action,label){
+   list.forEach((t,i)=>{
+    const score=fit(t,q);if(!score)return;
+    const a=action|| (t.type==='audius'?'stream':'video');
+    const type=label||(t.type==='audius'?'Audius':t.wiki?'YouTube · Wikidata':'YouTube');
+    all.push({t,score,action:a+':'+i,type});
+   });
+  }
+  add(queue,'track','In queue');add(favorites,'favplay','Liked · Audius');add(saved,'saved','Saved · YouTube');add(picks,'pick','YouTube · Artist pick');add(webTracks);
   const seen=new Set();
-  return [...picks,...saved].filter(t=>{
-   if(seen.has(t.id))return false;
-   seen.add(t.id);return fit(t,q)>0;
-  }).sort((a,b)=>fit(b,q)-fit(a,q));
+  return all.sort((a,b)=>b.score-a.score).filter(x=>{
+   const key=simple(x.t);if(!key||seen.has(key))return false;
+   seen.add(key);return true;
+  });
+ }
+ function resultsMarkup(){
+  const query=webQuery.trim(),rows=ranked(query);
+  if(!query)return `${recents.length?'<div class="between"><h3>Recent searches</h3>'+btn('forget','Clear')+'</div>'+recents.map((q,i)=>btn('recent:'+i,q,'recent')).join(''):''}<h3>Quick picks</h3>${picks.slice(0,5).map((t,i)=>remoteRow(t,i,'pick')).join('')}`;
+  const best=rows[0],rest=rows.slice(1);
+  return `<div class="msg" role="status">${esc(webMsg)}</div>
+   ${best?`<h3>${best.score>=1250?'Top match':'Closest match'}</h3><div class="topresult">${entry(best.t,best.action,best.type)}</div>${rest.length?'<h3>More recordings</h3>':''}${rest.map(x=>entry(x.t,x.action,x.type)).join('')}`:
+   webMsg.startsWith('Searching')?'':'<div class="empty">No matching recording. Try a different spelling, paste a YouTube video URL, or add an audio file.</div>'}`;
  }
  function onlinePanel(){
-  const query=webQuery.trim(),known=query?matches(query):[];
-  const mine=query?queue.map((f,i)=>fit(f,query)?songRow(i):'').join(''):'';
-  const knownRows=known.map(t=>remoteRow(t,picks.includes(t)?picks.indexOf(t):saved.indexOf(t),picks.includes(t)?'pick':'saved')).join('');
-  return `<form id="online"><input placeholder="Song, artist or YouTube link" value="${esc(webQuery)}" required maxlength="1500" autocomplete="off"><button>Go</button></form>
-  <div class="sources">${[['catalog','All'],['audius','Audius'],['youtube','YouTube']].map(([k,v])=>btn('source:'+k,v,k===modeMusic?'chosen':'')).join('')}</div>
-  ${modeMusic==='youtube'?`<details ${ytKey?'':'open'}><summary>YouTube search key</summary><input type="password" id="youtubeKey" autocomplete="off" placeholder="${ytKey?'Key set until reload':'YouTube Data API v3 key'}"><small>For wider search use a Google key restricted to YouTube Data API v3. Kept until reload. Never use the chat key.</small></details>`:''}
-  ${!canEmbed()?'<div class="fileHint">Local file mode · For YouTube, open Orbit inside SillyTavern. Local audio and Audius use this tab.</div>':''}
-  ${mine?'<h3>In your queue</h3>'+mine:''}
-  ${knownRows?'<h3>Matching recordings</h3>'+knownRows:''}
-  <p role="status">${esc(webMsg)}</p>
-  ${webTracks.map((t,i)=>remoteRow(t,i,t.type==='audius'?'stream':'video')).join('')}
-  ${!query?'<small>Search your queue, saved links, artist picks and public Audius streams. Paste a YouTube video or direct HTTPS audio link to play it here.</small>':''}
-  ${query&&!knownRows&&!webTracks.length&&!mine?'<small>Try the full title and artist, or paste a YouTube video link. A YouTube search key expands the catalog.</small>':''}`;
+  return `<form id="online"><input type="search" aria-label="Search music" placeholder="Title, artist or music link" value="${esc(webQuery)}" required maxlength="1500" autocomplete="off" enterkeyhint="search"><button aria-label="Search">${icon('Search')}</button></form>
+  <div class="sources">${[['catalog','Discover'],['audius','Audius'],['youtube','YouTube']].map(([k,v])=>btn('source:'+k,v,k===modeMusic?'chosen':'')).join('')}</div>
+  <small>${modeMusic==='catalog'?'Online · Audius + Wikidata'+(ytKey?' + YouTube':''):modeMusic==='youtube'?(ytKey?'Online · YouTube Data API':'YouTube links via Wikidata'):'Online · Audius'} · Includes matching picks and your library</small>
+  ${modeMusic==='youtube'?`<details ${ytKey?'':'open'}><summary>YouTube search settings</summary><input type="password" id="youtubeKey" autocomplete="off" placeholder="${ytKey?'Key active until reload':'YouTube Data API v3 key'}"><small>Use a restricted Google key for wider video search. Never enter your chat key here. Links and picks work without a key.</small>${ytKey?btn('dropkey','Remove key'):''}</details>`:''}
+  ${!canEmbed()?'<div class="fileHint">YouTube needs SillyTavern or the localhost test. Local files and Audius can play here.</div>':''}
+  <section id="hits">${resultsMarkup()}</section>`;
  }
  function enqueue(f){
   let i=queue.findIndex(x=>x.url===f.url);if(i<0)i=queue.push(f)-1;
+  if(favorites.some(x=>x.url===f.url))liked.add(i);
   expanded=true;play(i);
+ }
+ async function wikiSongs(q,signal){
+  async function get(obj){
+   const url='https://www.wikidata.org/w/api.php?'+new URLSearchParams({format:'json',origin:'*',...obj});
+   const r=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!r.ok)throw Error('HTTP '+r.status);const x=await r.json();if(x.error)throw Error('API');return x;
+  }
+  const search=await get({action:'query',list:'search',srsearch:q+' haswbstatement:P1651',srnamespace:0,srlimit:12});
+  const ids=(search.query?.search||[]).map(x=>x.title).filter(id=>/^Q\d+$/.test(id));
+  if(!ids.length)return [];
+  const entities=await get({action:'wbgetentities',ids:ids.join('|'),props:'labels|descriptions|claims',languages:'en',languagefallback:1});
+  const list=[];
+  for(const x of Object.values(entities.entities||{})){
+   const title=x.labels?.en?.value,desc=x.descriptions?.en?.value||'';
+   if(!title||(!x.claims?.P175&&!/song|single|music video|recording/i.test(desc)))continue;
+   for(const v of x.claims?.P1651||[]){
+    const id=v.mainsnak?.datavalue?.value;
+    if(v.rank!=='deprecated'&&safeId({id,type:'youtube'}))list.push({id,type:'youtube',wiki:true,name:title,artist:desc.replace(/^.*?\bby /i,'')||'Music video'});
+   }
+  }
+  return list;
+ }
+ let variants=[],variant=0,videoNote='',disposeVideo=()=>{};
+ function loadRemote(t){
+  if(!safeId(t))return;
+  audio.pause();musicError='';status();remoteBack=tab;remote=t;expanded=false;
+  const group=Object.entries(sources).find(([id,list])=>id===t.id||list.includes(t.id));
+  variants=Array.from(new Set([t.id,...(group?[group[0],...group[1]]:[]),...[...picks,...webTracks,...saved].filter(v=>safeId(v)&&identity(v)===identity(t)).map(v=>v.id)]));
+  variant=0;videoNote='';render();
+ }
+ function changeVideo(auto){
+  if(!remote)return;
+  variant=(variant+1)%variants.length;
+  remote={...remote,id:variants[variant]};
+  videoNote=auto?'Previous upload unavailable. Tap play on this version.':'';
+  render();
+ }
+ function playerError(code){
+  if(!remote)return;
+  if([5,100,101,150].includes(code)&&variant+1<variants.length){changeVideo(true);return}
+  const note=$('#videoNote');
+  if(note)note.textContent=code===153?'YouTube could not identify this page. Try the localhost test or check site referrer settings.':'This upload could not play here. Try another version or return to search.';
+ }
+ function bindVideo(){
+  const frame=$('#orbitVideo');
+  if(!frame?.contentWindow)return;
+  const origin='https://www.youtube.com';
+  function send(obj){frame.contentWindow?.postMessage(JSON.stringify(obj),origin)}
+  let tries=0,ready=false;
+  function listen(){
+   send({event:'listening',id:'orbitVideo',channel:'widget'});
+   for(const name of ['onError','onStateChange'])send({event:'command',func:'addEventListener',args:[name]});
+   if(++tries>=8)clearInterval(timer);
+  }
+  const timer=setInterval(listen,700);
+  const timeout=setTimeout(()=>{if(!ready&&$('#videoNote'))$('#videoNote').textContent='If the player is blank or unavailable, try another upload or retry.'},9000);
+  function message(e){
+   if(e.origin!==origin||e.source!==frame.contentWindow||!remote)return;
+   let m;try{m=JSON.parse(e.data)}catch{return}
+   if(!m)return;
+   if(m.event==='onError'){clearTimeout(timeout);playerError(Number(m.info));return}
+   if(m.event==='onReady'||m.event==='initialDelivery'){ready=true;clearInterval(timer)}
+   const state=m.event==='onStateChange'?m.info:m.info?.playerState;
+   if(state===1||state===2||state===0){
+    ready=true;clearInterval(timer);
+    $('#videoNote').textContent=state===1?'Playing · Keep this screen open':state===2?'Paused':'Finished';
+   }
+  }
+  frame.onload=listen;window.addEventListener('message',message);
+  disposeVideo=()=>{clearInterval(timer);clearTimeout(timeout);frame.onload=null;window.removeEventListener('message',message);disposeVideo=()=>{}};
+ }
+ function embedded(){
+  const src='https://www.youtube.com/embed/'+remote.id+'?playsinline=1&rel=0&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+  return `<div class="scroll external"><div class="between">${btn('returnmusic','‹ Back')}<strong>YouTube</strong>${btn('saveSong',saved.some(t=>t.id===remote.id)?'✓ Saved':'＋ Save')}</div>
+  <div class="credit">${cover(remote,true)}<span><b>${esc(remote.name)}</b><small>${esc(remote.artist)}</small></span></div>
+  ${canEmbed()?`<iframe id="orbitVideo" title="YouTube player" width="100%" height="220" src="${esc(src)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  <p id="videoNote" role="status">${esc(videoNote||'Tap play in the video. Keep this screen open.')}</p>
+  <div class="sources">${variants.length>1?btn('otherUpload','Switch upload · '+(variant+1)+'/'+variants.length,'chosen'):''}${btn('retryvideo','Retry')}</div>`:
+  '<div class="fileHint">Open the localhost test or SillyTavern to play YouTube. Downloaded HTML supports local audio.</div>'}</div>`;
  }
  const catalogCache=new Map();
  async function catalogSearch(provider,q,signal){
   const cacheKey=provider+' '+q.toLowerCase();
   if(catalogCache.has(cacheKey))return catalogCache.get(cacheKey);
+  if(provider==='wiki')return wikiSongs(q,signal);
   const query=encodeURIComponent(q.replace(/\bfavour\b/ig,'favor'));
   const opts={credentials:'omit',referrerPolicy:'no-referrer',signal};
   let url;
@@ -720,7 +866,7 @@
   const json=await r.json();
   let list;
   if(provider==='audius'){
-   list=(json.data||[]).filter(x=>x&&x.id&&/^[a-zA-Z0-9_-]+$/.test(x.id)&&x.is_streamable===true&&!x.is_stream_gated&&!x.stream_conditions&&!x.is_preview&&!x.preview_only).map(x=>({type:'audius',name:clean(x.title,150)||'Untitled',artist:clean(x.user?.name,80)||'Audius',cover:x.artwork?.['480x480']||x.artwork?.['150x150'],url:audius+x.id+'/stream?app_name=OrbitPhone'}));
+   list=(json.data||[]).filter(x=>x&&x.id&&/^[a-zA-Z0-9_-]+$/.test(x.id)&&x.is_streamable===true&&!x.is_stream_gated&&!x.stream_conditions&&!x.is_preview&&!x.preview_only).map(x=>({type:'audius',duration:Number(x.duration),name:clean(x.title,150)||'Untitled',artist:clean(x.user?.name,80)||'Audius',cover:x.artwork?.['480x480']||x.artwork?.['150x150'],url:audius+x.id+'/stream?app_name=OrbitPhone'}));
   }else list=(json.items||[]).map(x=>({type:'youtube',id:x.id?.videoId,name:clean(x.snippet?.title,160),artist:clean(x.snippet?.channelTitle,90)})).filter(safeId);
   if(catalogCache.size>=18)catalogCache.delete(catalogCache.keys().next().value);
   catalogCache.set(cacheKey,list);return list;
@@ -738,22 +884,21 @@
   if(!q||q.length>160||q.includes('://')){status('Enter a short search or HTTPS link.');return}
   const source=modeMusic;
   if(source==='youtube'&&$('#youtubeKey')?.value.trim())ytKey=$('#youtubeKey').value.trim();
+  recents=[q,...recents.filter(x=>normalize(x)!==normalize(q))].slice(0,6);writeLocal('orbitQueries9',recents);
   webQuery=q;webTracks=[];webMsg='Searching…';render();
-  if(source==='youtube'&&!ytKey){webMsg='Your saved videos and picks work without a search key. Paste any YouTube video link to add another.';render();return}
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);lookup=ac;
-  const providers=source==='catalog'?(ytKey?['youtube','audius']:['audius']):[source];
-  const all=[],failures=[];
-  const score=t=>fit(t,q);
+  const providers=source==='catalog'?['audius','wiki',...(ytKey?['youtube']:[])]:source==='youtube'&&!ytKey?['wiki']:[source];
+  let pending=providers.length;const failures=[];
   await Promise.all(providers.map(async p=>{
-   try{all.push(...await catalogSearch(p,q,ac.signal))}
-   catch(e){failures.push(p+' '+(e.message.startsWith('HTTP')?e.message:'unavailable'))}
+   try{
+    const list=await catalogSearch(p,q,ac.signal);
+    if(id!==webId)return;
+    webTracks.push(...list.filter(t=>fit(t,q)>0));
+   }catch(e){failures.push(catalogName[p]+' '+(/^HTTP/.test(e.message)?e.message:'unavailable'))}
    if(id!==webId)return;
-   const seen=new Set(matches(q).map(t=>t.id));
-   webTracks=all.sort((a,b)=>score(b)-score(a)).filter(t=>{
-    const k=t.id||t.type+normalize(t.artist+t.name);if(seen.has(k)||(!score(t)&&t.type!=='youtube'))return false;seen.add(k);return true;
-   });
-   webMsg=[webTracks.length?'Online results · '+webTracks.length:matches(q).length?'':queue.some(t=>fit(t,q))?'':'No matches from '+providers.join(' or '),...failures].filter(Boolean).join(' · ');
-   if(page==='Music'&&tab==='online'&&!expanded&&!remote)render();
+   pending--;
+   webMsg=[pending?'Searching…':webTracks.length?'':failures.length===providers.length?'Online search failed':'No further online matches',...failures].filter(Boolean).join(' · ');
+   if(page==='Music'&&tab==='online'&&!expanded&&!remote&&$('#hits'))$('#hits').innerHTML=resultsMarkup();
   }));
   clearTimeout(tm);
  }
@@ -1021,12 +1166,14 @@
   const ids=tab==='liked'?all.filter(i=>liked.has(i)):tab==='find'?all.filter(i=>(queue[i].name+' '+(queue[i].artist||'')).toLowerCase().includes(filter.toLowerCase())):all;
   const rows=ids.map(songRow).join('')||'<p class="empty">'+(tab==='liked'?'Tap the heart on any song to save it here.':tab==='find'?'No matches in your library.':'Add songs from your device to start listening.')+'</p>';
   if(tab==='online')return onlinePanel();
-  if(tab==='library')return btn('tab:find','Filter my queue','webgo')+(saved.length?'<h3>Saved links</h3>'+saved.map((t,i)=>remoteRow(t,i,'saved')).join(''):'')+'<h3>Play queue</h3>'+rows;
+  const hearts=favorites.map((t,i)=>queue.some(f=>f.url===t.url)?'':remoteRow(t,i,'favplay')).join('');
+  if(tab==='liked')return hearts+(ids.length||!hearts?rows:'');
+  if(tab==='library')return (hearts?'<h3>Liked on Audius</h3>'+hearts:'')+btn('tab:find','Filter my queue','webgo')+(saved.length?'<h3>Saved links</h3>'+saved.map((t,i)=>remoteRow(t,i,'saved')).join(''):'')+'<h3>Play queue</h3>'+rows;
   if(tab!=='listen')return rows;
   const recent=historyIds.slice(0,6);
   return `${btn('tab:online','Search songs or paste a link','webgo')}<div class="shortcuts"><button data-a="tab:liked"><i>♥</i>Liked Songs</button><button data-a="files"><i>＋</i>Local Files</button>${recent.slice(0,4).map(i=>`<button data-a="track:${i}">${art(i)}<span class="truncate">${esc(queue[i].name)}</span></button>`).join('')}</div>
   ${recent.length?`<h3>Recently played</h3><div class="shelf">${recent.map(i=>`<button data-a="track:${i}">${art(i)}<span class="truncate">${esc(queue[i].name)}</span></button>`).join('')}</div>`:''}
-  <h3>Artist picks</h3><small>YouTube · Tap a track for the in-tab player</small>${picks.map((t,i)=>remoteRow(t,i,'artist')).join('')}
+  <h3>Artist picks</h3><div class="shelf">${picks.map((t,i)=>`<button data-a="artist:${i}">${cover(t)}<span class="truncate">${esc(t.name)}</span><small>${esc(t.artist)}</small></button>`).join('')}</div>
   ${queue.length?'<h3>Play queue</h3>'+rows:''}`;
  }
  function music(){
@@ -1080,6 +1227,7 @@
  audio.onended=next;
  function clearAudio(){audio.pause();audio.removeAttribute('src');audio.load();queue.forEach(f=>{if(f.localArt)URL.revokeObjectURL(f.localArt)});queue.filter(f=>f.url.startsWith('blob:')).forEach(f=>URL.revokeObjectURL(f.url));queue=[];track=-1;historyIds=[];liked.clear();expanded=false;filter='';tab='listen'}
  function render(){
+  disposeVideo();
   const c=ctx(),discord=['Discord','dm','new','server','channel'].includes(page);
   refreshIsland();main.className=['','lock'].includes(page)?appearance().pos||'above':'';
   d.style.fontFamily=['system-ui','serif','monospace'].includes(appearance().font)?appearance().font:'system-ui';
@@ -1102,8 +1250,8 @@
    $('#url').oninput=()=>{$('#secret').value='';$('#list').hidden=true;status('URL changed · enter the matching key')};
   }else if(page==='Music'){
    main.innerHTML=music();
-   if(remote)return;
-   if(tab==='online'&&$('#online input'))$('#online input').oninput=e=>{webQuery=e.target.value;webId++;lookup?.abort()};
+   if(remote){bindVideo();return}
+   if(tab==='online'&&$('#online input'))$('#online input').oninput=e=>{webQuery=e.target.value;webId++;lookup?.abort();webTracks=[];webMsg='Submit to search online';$('#hits').innerHTML=resultsMarkup()};
    syncPlayer();
    if($('#seek'))$('#seek').oninput=e=>{if(Number.isFinite(audio.duration))audio.currentTime=audio.duration*Number(e.target.value)/1000};
    if($('#filter'))$('#filter').oninput=e=>{filter=e.target.value;$('#queue').innerHTML=libraryContent()};
@@ -1205,11 +1353,16 @@
    case 'source':{
     const q=$('#online input')?.value.trim()||webQuery;
     if(modeMusic==='youtube'&&$('#youtubeKey')?.value.trim())ytKey=$('#youtubeKey').value.trim();
-    modeMusic=arg;webId++;lookup?.abort();webMsg='';records=[];webTracks=[];webQuery=q;
-    if(q&&!/^https?:/i.test(q)&&(arg!=='youtube'||ytKey))findMusic(q);else render();return;
+    modeMusic=arg;webId++;lookup?.abort();webMsg='';webTracks=[];webQuery=q;
+    if(q&&!/^https?:/i.test(q))findMusic(q);else render();return;
    }
    case 'artist':loadRemote(picks[i]);return;
-   case 'otherUpload':if(['8B1erEQ8MXE','fFGD9fCakuU'].includes(remote?.id)){remote={...remote,id:remote.id==='8B1erEQ8MXE'?'fFGD9fCakuU':'8B1erEQ8MXE'};render()}return;
+   case 'otherUpload':changeVideo(false);return;
+   case 'retryvideo':videoNote='';render();return;
+   case 'recent':if(recents[i])findMusic(recents[i]);return;
+   case 'forget':recents=[];writeLocal('orbitQueries9',[]);render();return;
+   case 'favplay':if(favorites[i])enqueue(favorites[i]);return;
+   case 'dropkey':ytKey='';webId++;lookup?.abort();catalogCache.clear();webTracks=[];webMsg='';render();return;
    case 'pick':loadRemote(picks[i]);return;
    case 'video':loadRemote(webTracks[i]);return;
    case 'saved':loadRemote(saved[i]);return;
@@ -1220,7 +1373,7 @@
    case 'collapse':expanded=false;render();return;
    case 'heart':{
     const y=main.querySelector('.musicList')?.scrollTop||0;
-    if(liked.has(i))liked.delete(i);else liked.add(i);
+    likeAudio(i);
     render();if(main.querySelector('.musicList'))main.querySelector('.musicList').scrollTop=y;return;
    }
    case 'track':expanded=true;play(i);return;
@@ -1233,7 +1386,7 @@
   }
   go(a);
  };
- d.onclose=()=>{stopActivity();if(remote){remote=null;main.innerHTML=''}clearInterval(clockTimer);stop();serial++;notice='';if($('#secret'))$('#secret').value=''};
+ d.onclose=()=>{disposeVideo();stopActivity();if(remote){remote=null;main.innerHTML=''}clearInterval(clockTimer);stop();serial++;notice='';if($('#secret'))$('#secret').value=''};
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&remaining){stop();serial++;status('Auto paused. Tap Auto to restart.');const b=$('[data-a="auto"]');if(b)b.textContent='Auto ×5'}});
  function add(parent,tag,text='',cls=''){const n=document.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n}
  function button(parent,label,fn,cls){const n=add(parent,'button',label,cls);n.onclick=fn;return n}
